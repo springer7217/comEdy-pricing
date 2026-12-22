@@ -15,11 +15,11 @@ from supabase import create_client, Client
 
 def get_emoji(price: float) -> str:
     if price <= 8.0:
-        return "🟢"   # Green
+        return "🟢"
     elif price <= 10.0:
-        return "🟡"   # Yellow
+        return "🟡"
     else:
-        return "🔴"   # Red
+        return "🔴"
 
 
 def main():
@@ -53,9 +53,18 @@ def main():
         time_str = dt_local.strftime("%I:%M %p")
 
         emoji = get_emoji(price)
-        message = f"{emoji} ComEd price: {price:.1f}¢/kWh as of {time_str}"
+        if price <= 0:
+            decision = "Negative — plug in. ComEd is paying you to charge."
+        elif price <= 4:
+            decision = "Charge now. Excellent rate."
+        elif price <= 8:
+            decision = "Charge now. Cheap window."
+        elif price <= 12:
+            decision = "Okay to charge if you need it."
+        else:
+            decision = "Wait if you can. Shift until overnight."
+        message = f"{emoji} ComEd {price:.1f}¢/kWh at {time_str}. {decision}"
 
-        # 1. Send to ntfy
         if ntfy_topic:
             try:
                 requests.post(f"https://ntfy.sh/{ntfy_topic}", data=message, timeout=10)
@@ -63,7 +72,6 @@ def main():
             except Exception as e:
                 print(f"ntfy error: {e}")
 
-        # 2. Insert into Supabase
         try:
             supabase.table("comed_prices").insert({
                 "price": price,
